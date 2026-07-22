@@ -2,7 +2,7 @@
 
 This snapshot preserves the NyaTerm patches in src-tauri/vendor/russh-sftp from nyakang/nyaterm, prior to the C2 history migration.
 
-Original commit `0a276cd26b26c92764717d1c3d4aefb62aa89867`  
-Original directory tree `5b80e2149e34009eab526f3eb35e3c0831f8cd6f`
+Original commit `20c1db67de736b1fd907f62692239476a3dc526c`  
+Original directory tree `4c8c25ba01879a29ae2f2b279a8abfb5eb98d315`
 
 The original package manifest identifies the upstream project. Keep this branch available for pinned Tauri builds. Each historical revision is a standalone snapshot. Upstream .github directories, where present, are stored under .upstream-github to prevent unrelated workflows from running.
