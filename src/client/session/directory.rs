@@ -121,4 +121,6 @@ impl SftpSession {
 }
 
 #[cfg(test)]
+mod benchmark;
+#[cfg(test)]
 mod tests;

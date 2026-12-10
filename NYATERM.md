@@ -163,3 +163,24 @@ and compatibility policy (depth one).
 Validation on Linux: `cargo test --lib` (46 passed), `cargo check --all-targets`.
 The controlled peer tests cover a full window before any reply, reversed replies,
 entries after EOF, raw filenames, incremental delivery, and cancelled handle ownership.
+
+### Synthetic directory latency matrix
+
+`cargo test --lib directory_latency_matrix -- --ignored --nocapture` on Linux,
+debug build, 512 entries per NAME, depth 8; injected delay applies independently
+to each READDIR reply. No real server or Windows UI is represented.
+
+| Entries | RTT ms | Serial total ms | Pipeline first ms | Pipeline total ms | Serial / pipeline requests |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | 0 | 2 | 2 | 2 | 2 / 9 |
+| 100 | 50 | 104 | 54 | 106 | 2 / 9 |
+| 100 | 100 | 205 | 102 | 204 | 2 / 9 |
+| 10000 | 0 | 135 | 53 | 132 | 21 / 28 |
+| 10000 | 50 | 1230 | 109 | 346 | 21 / 28 |
+| 10000 | 100 | 2340 | 158 | 553 | 21 / 28 |
+| 100000 | 0 | 1457 | 52 | 1249 | 197 / 204 |
+| 100000 | 50 | 12395 | 103 | 2748 | 197 / 204 |
+| 100000 | 100 | 22206 | 161 | 3302 | 197 / 204 |
+
+At most one window of speculative EOF reads is expected. Small-directory total
+latency is similar; incremental delivery still removes the wait for EOF.
