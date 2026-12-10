@@ -29,6 +29,7 @@ jiff = { version = "1.0.0", default-features = false, features = ["std", "js"] }
 bytes = "1.12.1"
 log = "0.4.35"
 dashmap = "6.2.1"
+futures = "0.3.34"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen-futures = "0.4.80"
@@ -39,7 +40,6 @@ russh = "0.65.1"
 env_logger = "0.11.11"
 anyhow = "1.0.104"
 criterion = { version = "0.8.2", features = ["async_tokio"] }
-futures = "0.3.34"
 rand = "0.10.4"
 
 [features]

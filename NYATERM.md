@@ -151,3 +151,15 @@ Regression peers cover entry/byte limits, EOF, cancellation during READDIR,
 cancellation before OPENDIR replies, and directory errors. Existing tests
 cover pending CLOSE cancellation and handle-count release. No real-server or
 macOS/Windows interactive verification is claimed by this patch.
+
+## Incremental directory browsing (2026-12-11)
+
+Add an owned `DirectoryReader` / `open_dir_stream` API without changing complete
+or limited listings. A bounded 1..=16 READDIR window overlaps network round trips;
+request-order delivery drains all in-flight replies after EOF. Dropped cursors and
+late OPENDIR replies close their handles. Callers retain cancellation, deadlines,
+and compatibility policy (depth one).
+
+Validation on Linux: `cargo test --lib` (46 passed), `cargo check --all-targets`.
+The controlled peer tests cover a full window before any reply, reversed replies,
+entries after EOF, raw filenames, incremental delivery, and cancelled handle ownership.

@@ -9,7 +9,7 @@ pub use handler::Handler;
 pub use rawsession::RawSftpSession;
 #[cfg(feature = "raw-string")]
 pub use session::LimitedReadDir;
-pub use session::SftpSession;
+pub use session::{DirectoryReader, SftpSession};
 
 use bytes::Bytes;
 use std::sync::Arc;

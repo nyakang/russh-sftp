@@ -1,3 +1,5 @@
+mod directory;
+pub use directory::DirectoryReader;
 #[cfg(feature = "raw-string")]
 mod limited_dir;
 #[cfg(feature = "raw-string")]
