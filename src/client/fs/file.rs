@@ -222,6 +222,17 @@ impl File {
         self.session.fsync(self.handle.clone()).await.map(|_| ())
     }
 
+    /// Waits for all queued writes to be acknowledged, without requesting
+    /// `fsync@openssh.com` or closing the file. This does not guarantee that
+    /// the server has committed the data to durable storage.
+    ///
+    /// Cancelling this future retains the outstanding acknowledgements for a
+    /// later call. An error consumes the failed acknowledgement but leaves the
+    /// remaining ones queued; a later successful drain does not undo that error.
+    pub async fn drain_writes(&mut self) -> io::Result<()> {
+        future::poll_fn(|cx| poll_drain_writes(&mut self.state.write_acks, cx)).await
+    }
+
     /// Reads data at `offset` without changing the sequential stream position.
     ///
     /// The returned buffer may be shorter than `len` at EOF or when constrained
@@ -521,6 +532,9 @@ impl AsyncWrite for File {
         poll
     }
 }
+
+#[cfg(test)]
+mod drain_tests;
 
 #[cfg(test)]
 mod tests {

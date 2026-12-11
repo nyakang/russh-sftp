@@ -184,3 +184,25 @@ to each READDIR reply. No real server or Windows UI is represented.
 
 At most one window of speculative EOF reads is expected. Small-directory total
 latency is similar; incremental delivery still removes the wait for EOF.
+
+## Acknowledge uploads without forcing durable flush (2026-12-11)
+
+Add `File::drain_writes` to await all queued WRITE acknowledgements while keeping
+the handle open, without issuing `fsync@openssh.com`. NyaTerm issue #1506 exposed
+an upload failure path where the implicit fsync in `AsyncWrite::flush` exceeds
+the response deadline on slow storage. The application can now acknowledge
+writes before restoring attributes and validating its retry checkpoint without
+requiring a durable flush for ordinary uploads. Existing `flush`, `sync_all`,
+and `shutdown` behavior is unchanged.
+
+The new API retains pending acknowledgements when cancelled, propagates WRITE
+status failures and timeouts, and leaves remaining acknowledgements queued after
+an error. Callers must retain the original failure: a later successful drain does
+not make a timed-out write safe to retry.
+
+Linux validation: `cargo test --lib` (49 passed, 1 ignored synthetic benchmark),
+`cargo clippy --all-targets -- -D warnings`, `cargo check --no-default-features`,
+and `cargo fmt --all -- --check`. Wire peers cover out-of-order acknowledgements,
+cancellation and resumption, use of the still-open handle, no implicit fsync,
+unchanged explicit flush behavior, failed writes, and lost acknowledgements.
+Windows and real-server storage behavior were not exercised.
