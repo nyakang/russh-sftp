@@ -552,6 +552,7 @@ mod tests {
             fsync: false,
             statvfs: false,
             expand_path: false,
+            users_groups: false,
             limits: None,
             max_concurrent_reads: 8,
             max_concurrent_writes: 8,

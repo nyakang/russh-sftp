@@ -1,4 +1,5 @@
 mod directory;
+mod identities;
 pub use directory::DirectoryReader;
 #[cfg(feature = "raw-string")]
 mod limited_dir;
@@ -27,6 +28,7 @@ pub(crate) struct Features {
     pub fsync: bool,
     pub statvfs: bool,
     pub expand_path: bool,
+    pub users_groups: bool,
     pub limits: Option<Limits>,
     pub max_concurrent_reads: usize,
     pub max_concurrent_writes: usize,
@@ -70,6 +72,7 @@ impl SftpSession {
             fsync: has_extension(extensions::FSYNC, "1"),
             statvfs: has_extension(extensions::STATVFS, "2"),
             expand_path: has_extension(extensions::EXPAND_PATH, "1"),
+            users_groups: has_extension(identities::EXTENSION, "1"),
             limits: None,
             max_concurrent_reads,
             max_concurrent_writes,
@@ -525,6 +528,43 @@ mod tests {
         });
     }
 
+    #[tokio::test]
+    async fn users_groups_by_id_negotiates_and_preserves_order() {
+        for supported in [false, true] {
+            let (client, server) = tokio::io::duplex(1024);
+            serve(server, move |packet| match packet {
+                Packet::Init(_) => {
+                    let mut version = Version::new();
+                    if supported {
+                        version
+                            .extensions
+                            .insert("users-groups-by-id@openssh.com".into(), "1".into());
+                    }
+                    version.into()
+                }
+                Packet::Extended(request) => {
+                    assert!(supported);
+                    assert_eq!(request.request, "users-groups-by-id@openssh.com");
+                    assert_eq!(
+                        request.data,
+                        b"\0\0\0\x08\0\0\x03\xe9\0\0\0\x01\0\0\0\x04\0\0\0\x02"
+                    );
+                    protocol::ExtendedReply {
+                        id: request.id,
+                        data: b"\0\0\0\x0b\0\0\0\x03www\0\0\0\0\0\0\0\x07\0\0\0\x03dev".to_vec(),
+                    }
+                    .into()
+                }
+                _ => unreachable!(),
+            });
+            let session = SftpSession::new(client).await.unwrap();
+            assert_eq!(
+                session.users_groups_by_id(&[1001, 1], &[2]).await.unwrap(),
+                supported.then(|| (vec![b"www".to_vec(), vec![]], vec![b"dev".to_vec()]))
+            );
+        }
+    }
+
     #[cfg(feature = "raw-string")]
     #[tokio::test]
     async fn byte_path_adapters_keep_non_utf8_and_write_without_truncating() {
@@ -844,6 +884,7 @@ mod fork_tests {
                     fsync: false,
                     statvfs: false,
                     expand_path: false,
+                    users_groups: false,
                     limits,
                     max_concurrent_reads: 8,
                     max_concurrent_writes: 8,

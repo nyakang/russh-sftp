@@ -206,3 +206,15 @@ and `cargo fmt --all -- --check`. Wire peers cover out-of-order acknowledgements
 cancellation and resumption, use of the still-open handle, no implicit fsync,
 unchanged explicit flush behavior, failed writes, and lost acknowledgements.
 Windows and real-server storage behavior were not exercised.
+
+## Resolve account names over SFTP (2026-12-31)
+
+For NyaTerm #1739, expose OpenSSH users-groups-by-id version 1 on SftpSession.
+Restricted servers can resolve ownership without an SSH command channel.
+The client preserves raw names and request order, checks nested lengths and
+counts, and skips the request when the server does not advertise support.
+
+Linux validation passed with cargo test --lib (51 passed, 1 ignored),
+cargo check --no-default-features, cargo clippy --all-targets -- -D warnings
+and cargo fmt --all -- --check. A local OpenSSH sftp-server smoke test
+resolved UID and GID 0 over a socket pair.
