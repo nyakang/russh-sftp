@@ -217,7 +217,13 @@ impl SftpSession {
 
         loop {
             match self.session.readdir(handle.clone()).await {
-                Ok(name) => files.extend(name.files.into_iter().map(|f| (f.filename, f.attrs))),
+                Ok(name) => files.extend(name.files.into_iter().map(|f| {
+                    (
+                        f.filename,
+                        f.attrs,
+                        crate::client::fs::listing_text(f.longname),
+                    )
+                })),
                 Err(Error::Status(status)) if status.status_code == StatusCode::Eof => break,
                 Err(err) => {
                     let _ = self.session.close_nowait(handle);

@@ -9,9 +9,22 @@ pub struct DirEntry {
     parent: Arc<SftpString>,
     file: SftpString,
     metadata: Metadata,
+    longname: Option<Box<str>>,
+}
+
+// Keep the optional listing text bounded per entry. LimitedReadDir omits it
+// entirely to preserve the caller's byte budget.
+pub(crate) fn listing_text(text: String) -> Option<Box<str>> {
+    (!text.is_empty() && text.len() <= 1024).then(|| text.into_boxed_str())
 }
 
 impl DirEntry {
+    /// Server-provided v3 listing text, when nonempty and at most 1024 bytes.
+    /// Unavailable for bounded directory reads. Never use this as a path.
+    pub fn longname(&self) -> Option<&str> {
+        self.longname.as_deref()
+    }
+
     /// Returns the file name for the file that this entry points at.
     pub fn file_name(&self) -> SftpString {
         self.file.to_owned()
@@ -47,7 +60,7 @@ impl DirEntry {
 /// Iterator over the entries in a remote directory.
 pub struct ReadDir {
     pub(crate) parent: Arc<SftpString>,
-    pub(crate) entries: VecDeque<(SftpString, Metadata)>,
+    pub(crate) entries: VecDeque<(SftpString, Metadata, Option<Box<str>>)>,
 }
 
 impl Iterator for ReadDir {
@@ -61,6 +74,7 @@ impl Iterator for ReadDir {
                 parent: self.parent.clone(),
                 file: entry.0,
                 metadata: entry.1,
+                longname: entry.2,
             }),
         }
     }
@@ -72,5 +86,17 @@ impl DirEntry {
     }
     pub fn path_bytes(&self) -> Vec<u8> {
         self.path().into_bytes()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::listing_text;
+
+    #[test]
+    fn listing_text_omits_empty_and_oversized_values_without_truncation() {
+        assert!(listing_text(String::new()).is_none());
+        assert!(listing_text("x".repeat(1025)).is_none());
+        assert_eq!(listing_text("example".into()).as_deref(), Some("example"));
     }
 }

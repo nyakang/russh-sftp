@@ -218,3 +218,12 @@ Linux validation passed with cargo test --lib (51 passed, 1 ignored),
 cargo check --no-default-features, cargo clippy --all-targets -- -D warnings
 and cargo fmt --all -- --check. A local OpenSSH sftp-server smoke test
 resolved UID and GID 0 over a socket pair.
+
+## Retain bounded SFTP v3 directory listing text (2026-12-31)
+
+For NyaTerm #1739, expose optional longname text on ordinary and streaming
+directory entries so older servers can supply display hints. Omit empty values,
+values over 1024 bytes, and all values on byte-budgeted directory reads.
+Linux validation passed with cargo test --lib (52 passed, 1 ignored),
+cargo check --no-default-features, cargo clippy --all-targets -- -D warnings
+and cargo fmt --all -- --check.

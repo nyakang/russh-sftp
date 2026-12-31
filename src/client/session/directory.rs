@@ -63,7 +63,13 @@ impl DirectoryReader {
                         entries: name
                             .files
                             .into_iter()
-                            .map(|file| (file.filename, file.attrs))
+                            .map(|file| {
+                                (
+                                    file.filename,
+                                    file.attrs,
+                                    crate::client::fs::listing_text(file.longname),
+                                )
+                            })
                             .collect(),
                     }))
                 }

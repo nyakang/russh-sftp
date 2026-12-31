@@ -93,7 +93,7 @@ impl SftpSession {
                         result
                             .entries
                             .entries
-                            .push_back((file.filename, file.attrs));
+                            .push_back((file.filename, file.attrs, None));
                         if result.entries.entries.len() == max_entries || bytes == max_name_bytes {
                             break 'listing;
                         }
